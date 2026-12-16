@@ -70,5 +70,5 @@ npm run dev
    - Optional: `LINKEDIN_JOBS_FEED_URL`, `LINKEDIN_API_TOKEN`
 
 ### Option B: Separate Backend & Frontend Projects
-- **Backend project** (Root Directory: `backend`): uses `backend/vercel.json` and `backend/api/index.js`. Set `CLIENT_ORIGIN=https://<your-frontend>.vercel.app`, `COOKIE_SAME_SITE=none`, `COOKIE_SECURE=true`, plus `MONGODB_URI`, `JWT_SECRET`, and `CRON_SECRET`.
+- **Backend project** (Root Directory: `backend`): uses `backend/vercel.json` and `backend/src/app.js` (`export default app`). Set `CLIENT_ORIGIN=https://<your-frontend>.vercel.app`, `COOKIE_SAME_SITE=none`, `COOKIE_SECURE=true`, plus `MONGODB_URI`, `JWT_SECRET`, and `CRON_SECRET`.
 - **Frontend project** (Root Directory: `frontend`): uses `frontend/vercel.json`. Set `VITE_API_BASE_URL=https://<your-backend>.vercel.app`.

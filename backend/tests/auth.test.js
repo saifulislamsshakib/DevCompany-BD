@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 
-import { createApp } from '../src/app.js';
+import appDefault, { createApp } from '../src/app.js';
 import User from '../src/models/User.js';
 import { AUTH_COOKIE_NAME } from '../src/config/constants.js';
 
@@ -62,7 +62,13 @@ describe('Health and Authentication API', () => {
     User.findById = originalFindById;
   });
 
-  it('GET /api/health returns service ok status', async () => {
+  it('exports default Express app function and responds on GET / and GET /api/health', async () => {
+    assert.equal(typeof appDefault, 'function');
+
+    const rootRes = await request(appDefault).get('/');
+    assert.equal(rootRes.status, 200);
+    assert.equal(rootRes.body.status, 'ok');
+
     const res = await request(app).get('/api/health');
     assert.equal(res.status, 200);
     assert.equal(res.body.status, 'ok');
