@@ -19,7 +19,7 @@ export const getEnv = () => {
   const rawClientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
   const clientOrigins = rawClientOrigin
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
   const clientOrigin = clientOrigins[0] || 'http://localhost:5173';
 

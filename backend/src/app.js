@@ -1,14 +1,19 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import cookieParser from 'cookie-parser';
-import { getEnv } from './config/env.js';
-import { connectDB } from './config/db.js';
-import apiRoutes from './routes/index.js';
-import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import { getEnv } from "./config/env.js";
+import { connectDB } from "./config/db.js";
+import apiRoutes from "./routes/index.js";
+import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const buildCorsOriginChecker = (clientOrigins = []) => {
-  const allowedOrigins = new Set(clientOrigins);
+  const allowedOrigins = new Set(
+    [...clientOrigins, "https://dev-company-bd-15rs.vercel.app"]
+      .map((origin) => origin.trim().replace(/\/+$/, ""))
+      .filter(Boolean),
+  );
+
   const vercelHosts = [
     process.env.VERCEL_URL,
     process.env.VERCEL_BRANCH_URL,
@@ -20,10 +25,12 @@ const buildCorsOriginChecker = (clientOrigins = []) => {
   }
 
   return (origin, callback) => {
-    if (!origin || allowedOrigins.has(origin)) {
+    const normalizedOrigin = origin ? origin.trim().replace(/\/+$/, "") : "";
+    if (!normalizedOrigin || allowedOrigins.has(normalizedOrigin)) {
       return callback(null, true);
     }
-    return callback(null, false);
+
+    return callback(new Error(`CORS blocked origin: ${origin}`));
   };
 };
 
@@ -32,35 +39,38 @@ export const createApp = () => {
   const { clientOrigins } = getEnv();
 
   // Required on Vercel / reverse proxies so express-rate-limit reads X-Forwarded-For safely
-  app.set('trust proxy', 1);
+  app.set("trust proxy", 1);
 
-  app.use(helmet());
-  app.use(
-    cors({
-      origin: buildCorsOriginChecker(clientOrigins),
-      credentials: true,
-    })
-  );
-  app.use(express.json({ limit: '100kb' }));
+  const corsOptions = {
+    origin: buildCorsOriginChecker(clientOrigins),
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  };
+
+  app.use(helmet({ crossOriginResourcePolicy: false }));
+  app.use(cors(corsOptions));
+  app.options("*", cors(corsOptions));
+  app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
 
-  app.get('/', (req, res) => {
+  app.get("/", (req, res) => {
     res.status(200).json({
-      status: 'ok',
-      service: 'devcompany-bd-backend',
-      health: '/api/health',
+      status: "ok",
+      service: "devcompany-bd-backend",
+      health: "/api/health",
     });
   });
 
   // Ensure MongoDB is connected in serverless runtimes (e.g., Vercel)
-  app.use('/api', async (req, res, next) => {
-    if (process.env.NODE_ENV === 'test') {
+  app.use("/api", async (req, res, next) => {
+    if (process.env.NODE_ENV === "test") {
       return next();
     }
 
     const { mongodbUri, jwtSecret } = getEnv();
 
-    if (req.path === '/health') {
+    if (req.path === "/health") {
       try {
         if (mongodbUri) {
           await connectDB(mongodbUri);
@@ -73,7 +83,7 @@ export const createApp = () => {
 
     if (!jwtSecret) {
       return res.status(500).json({
-        error: 'Server authentication secret (JWT_SECRET) is not configured.',
+        error: "Server authentication secret (JWT_SECRET) is not configured.",
       });
     }
 
@@ -81,14 +91,14 @@ export const createApp = () => {
       await connectDB(mongodbUri);
       return next();
     } catch (err) {
-      console.error('[App] Database connection error:', err);
+      console.error("[App] Database connection error:", err);
       return res.status(500).json({
-        error: 'Database connection failed.',
+        error: "Database connection failed.",
       });
     }
   });
 
-  app.use('/api', apiRoutes);
+  app.use("/api", apiRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -148,9 +148,26 @@ describe('Health and Authentication API', () => {
     assert.equal(unauthMe.status, 401);
   });
 
-  it('GET /api/auth/me rejects missing or invalid token', async () => {
-    const missingRes = await request(app).get('/api/auth/me');
+  it('GET /api/auth/me rejects missing or invalid token and returns CORS headers for allowed origin', async () => {
+    const missingRes = await request(app)
+      .get('/api/auth/me')
+      .set('Origin', 'https://dev-company-bd-15rs.vercel.app');
     assert.equal(missingRes.status, 401);
+    assert.equal(
+      missingRes.headers['access-control-allow-origin'],
+      'https://dev-company-bd-15rs.vercel.app'
+    );
+    assert.equal(missingRes.headers['access-control-allow-credentials'], 'true');
+
+    const preflightRes = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://dev-company-bd-15rs.vercel.app')
+      .set('Access-Control-Request-Method', 'POST');
+    assert.equal(preflightRes.status, 204);
+    assert.equal(
+      preflightRes.headers['access-control-allow-origin'],
+      'https://dev-company-bd-15rs.vercel.app'
+    );
 
     const badTokenRes = await request(app)
       .get('/api/auth/me')
